@@ -31,9 +31,9 @@ KINDS = {
 }
 
 STATUS_LABELS = {
-    "observed": "Observed / directly reported in supplied material",
-    "reported": "Author model or cited report (as identified by Agent)",
-    "inferred": "Inferred, not a direct observation",
+    "observed": "Observed",
+    "reported": "Reported",
+    "inferred": "Inferred",
     "hypothesized": "Hypothesized / proposed",
     "unknown": "Evidence status unresolved",
 }
@@ -42,7 +42,7 @@ STATUS_DASH = {
     "observed": None,
     "reported": None,
     "inferred": "7 3",
-    "hypothesized": "2 3",
+    "hypothesized": "7 3 2 3",
     "unknown": "2 2",
 }
 
@@ -51,6 +51,13 @@ def dash_for(kind, evidence_status):
     """Status dash overrides the default only when it adds uncertainty."""
     status_dash = STATUS_DASH[evidence_status]
     return status_dash or KINDS[kind].get("dash")
+
+ZH_KINDS = dict(activate="激活",inhibit="抑制",bind="结合或形成复合物",association="无向关联",correlation="相关（非因果）",modification="共价修饰",transport="转运或重定位",regulation="调控方向未明",unknown="关系未知")
+ZH_STATUS = dict(observed="已观察",reported="文献报告",inferred="推断",hypothesized="假设",unknown="证据等级未明")
+def chinese(ir):return str(ir["canvas"].get("language","")).lower().startswith("zh")
+def kind_label(ir,key):return (ZH_KINDS if chinese(ir) else KIND_LABELS)[key]
+def status_label(ir,key):return (ZH_STATUS if chinese(ir) else STATUS_LABELS)[key]
+def qualifier_label(ir,key):return ZH_STATUS[key] if chinese(ir) else key
 
 
 def terminal_markers(kind, direction):

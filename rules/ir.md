@@ -16,7 +16,7 @@ The IR is the structured record the native Agent writes from actual source inter
 
 ## Relations
 
-- `relations[]`: `id`, `kind` (activate, inhibit, bind, modification, transport), `source`, `target` (instance IDs), `direction` (source_to_target or undirected), optional `qualifier` (condition or modification type), optional `values` for edge-width encodings, and `evidence_ids`.
+- `relations[]`: `id`, `kind` (activate, inhibit, bind, association, correlation, modification, transport, regulation, unknown), `source`, `target` (instance IDs), `direction` (source_to_target, target_to_source, undirected or unknown as allowed by grammar.py), separate condition, qualifier and evidence_status, optional `values` for edge-width encodings, and `evidence_ids`.
 - activation = filled arrow; inhibition = T-bar at the target; bind = undirected open ends; modification = arrow plus square glyph and a stated `qualifier`; transport = open arrow and identity-traceable source/target (same entity or explicit cargo/carrier qualifier).
 - Unknown direction stays `unknown` and must carry a matching `uncertainty` entry; never draw an arrow on association or correlation.
 
@@ -36,3 +36,8 @@ The IR is the structured record the native Agent writes from actual source inter
 
 - `uncertainty[]`: `id`, `element_id`, `kind` (missing, ambiguous, hypothesis, unverified), `blocking` (default true), `detail`. Missing, ambiguous and failed are different entries.
 - `result_bindings`/`result_fields` map actual computed values into required `output_contract` fields. Never fill a required field with a schema description or a speculative value.
+
+
+## Additional supported fields
+
+For supplied annotations only, distinguish canonical entities from their visible instances. Use aliases[] and authority_id on entities only if supported. Resolve same-name displays in one compartment with distinct instance.label strings. When source statements differ in certainty, declare support_level on evidence and evidence_status on the relation. Use observed, reported, inferred, hypothesized or unknown with the source's exact strength. Prefer direct evidence links over mixed-strength bundles. Specify condition separately. Same-context opposing signs require an explicit conflict_note and visible qualifier; unresolved conflicts stay uncertain. Use via as an array of {x,y} bends to separate conditions. Inspect identity.json, context.json, line styles, terminal marks and compartment labels together. No inference of new biological links.

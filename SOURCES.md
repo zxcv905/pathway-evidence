@@ -1,3 +1,19 @@
+# V4 design references
+
+[NetworkX](https://github.com/networkx/networkx/blob/a4dde6c97addfaaffe2f4734208b666c09bbcd5a/networkx/classes/multidigraph.py#L22-L35) at a4dde6c97addfaaffe2f4734208b666c09bbcd5a. BSD-3-Clause. Distinct edges keep their own IDs, source locations and conditions. The drawing code separates their paths while retaining user bends.
+
+[Markvis instructions](https://github.com/geekplux/markvis/blob/fd13ec9d6bda8b1d0aedd985550e9bc355c1c585/skills/markvis/SKILL.md#L14) at fd13ec9d6bda8b1d0aedd985550e9bc355c1c585. MIT. Its focus on editable source records informed the lookup instructions above the runbook. The implementation indexes SVG IDs and exact evidence references locally.
+
+Design reading only. No upstream code, instructions, assets or new runtime dependencies included.
+
+# Method provenance for the current revision
+
+[sbgn/libsbgn / resources/SBGN.xsd](https://github.com/sbgn/libsbgn/blob/2aae05bb5c28b6d61757f8f3123bea505d57a20b/resources/SBGN.xsd#L1058-L1119) at 2aae05bb5c28b6d61757f8f3123bea505d57a20b, Git blob 0ff658e991c843b8a9fc6f93142e1f36625e9176. Upstream dual-license notices apply to libSBGN. No schema is bundled.
+
+The arc definition and separate endpoint references informed checks of instance identity and visual direction. No SBGN certification is claimed. Consulted for design only. No source files, fragments, prompts, assets or executable dependencies were imported from this repository. All new runtime logic was written locally. Runtime is offline.
+
+## Earlier submission history (claims below refer to the earlier version only)
+
 # Sources, internal reuse and implementation boundaries
 
 Read 2026-12-14 from the task-provided `OPEN_SOURCE.md` and `AGENT_PROMPT.md`. No upstream source, artwork, template, font or Skill text was fetched, copied or redistributed for this task. No network access, credentials, installation, upload or publication was used. The links below are provenance references, not this entry's GitHub link.

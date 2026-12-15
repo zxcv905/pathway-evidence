@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .grammar import KINDS, KIND_LABELS, STATUS_DASH, STATUS_LABELS, dash_for, terminal_markers
+from .grammar import chinese, kind_label, status_label, qualifier_label
 from .graphics import _font, _wrap, element, local, safe_svg, tag
 from .core import check, dump
 
@@ -231,7 +232,10 @@ def render(ir, input_dir, out_dir):
     all_text += [i.get("label") or entities[i["entity_id"]]["label"] for i in instances]
     all_text += [c.get("label", "") for c in compartments]
     all_text += [r.get("qualifier") or "" for r in relations]
-    all_text += list(KIND_LABELS.values())+list(STATUS_LABELS.values())
+    all_text += [r.get("condition") or "" for r in relations]
+    all_text += [kind_label(ir,r["kind"])+status_label(ir,r["evidence_status"]) for r in relations]
+    if chinese(ir):all_text+=["关系符号证据等级定位未指定方向关系未明缺失"]
+    all_text += [str(key) for enc in ir.get("data_encodings",[]) for key in enc.get("mapping",{})]
     all_text += [e.get("legend_title", e["id"])+str(e.get("unit", "")) for e in ir.get("data_encodings", [])]
     family, font_path, font_report = _font("\n".join(all_text), canvas.get("font_family", "DejaVu Sans"), canvas.get("allow_font_fallback", True))
     root = ET.Element(tag("svg"), {"width": f"{width/4:g}mm", "height": f"{height/4:g}mm", "viewBox": f"0 0 {width:g} {height:g}"})
@@ -239,12 +243,14 @@ def render(ir, input_dir, out_dir):
     defs = element(root, "defs", id="definitions")
     marker_shapes = {
         "activation": ("M0 0 L9 5 L0 10 Z", "#334155", "#334155", 9, 5),
-        "inhibition": ("M8 0 L8 12", "none", "#334155", 8, 6),
+        "inhibition": ("M4 0 L4 12", "none", "#334155", 11, 6),
         "transport": ("M0 0 L9 5 L0 10 Z", "#ffffff", "#334155", 9, 5),
     }
     for name, (d, fill, stroke, refx, refy) in marker_shapes.items():
         marker = element(defs, "marker", id="symbol-"+name, markerWidth=12, markerHeight=12, refX=refx, refY=refy, orient="auto-start-reverse", markerUnits="userSpaceOnUse")
-        element(marker, "path", d=d, fill=fill, stroke=stroke, stroke_width=1.8)
+        if name=="inhibition":
+            element(marker, "path", d="M4 6 L11 6", fill="none", stroke="#ffffff", stroke_width=3)
+        element(marker, "path", d=d, fill=fill, stroke=stroke, stroke_width=2.3 if name=="inhibition" else 1.8)
     marker = element(defs, "marker", id="symbol-binding", markerWidth=10, markerHeight=10, refX=5, refY=5, orient="auto", markerUnits="userSpaceOnUse")
     element(marker, "circle", cx=5, cy=5, r=3, fill="#ffffff", stroke="#334155", stroke_width=1.5)
     layers = {name: element(root, "g", id="layer-"+name) for name in ["background", "compartments", "edges", "edge-glyphs", "instances", "labels", "legends"]}
@@ -266,7 +272,11 @@ def render(ir, input_dir, out_dir):
     if unassigned_box:
         x, y, w, h = unassigned_box
         element(layers["compartments"], "rect", id="unassigned-display", x=x, y=y, width=w, height=h, rx=8, fill="#fafafa", stroke="#64748b", stroke_width=1, stroke_dasharray="4 3")
-        element(labels, "text", id="unassigned-display-label", x=x+8, y=y+18, text_anchor="start", font_size=10, _text="Localization unassigned")
+        element(labels, "text", id="unassigned-display-label", x=x+8, y=y+18, text_anchor="start", font_size=10, _text="定位未指定" if chinese(ir) else "Localization unassigned")
+    from .lanes import separate,position
+    bends=separate(relations,boxes)
+    obstacles=list(boxes.values())
+    statuses_visible={'observed','reported'}.issubset(statuses)
     edge_paths, relation_visuals = {}, {}
     for rel in relations:
         source_box, target_box = boxes[rel["source"]], boxes[rel["target"]]
@@ -274,12 +284,13 @@ def render(ir, input_dir, out_dir):
         target_entity = entities[instances_by_id(instances, rel["target"])["entity_id"]]
         source_shape = "ellipse" if source_entity.get("kind") in {"protein", "small_molecule"} else "rect"
         target_shape = "ellipse" if target_entity.get("kind") in {"protein", "small_molecule"} else "rect"
-        via = [(float(p["x"]), float(p["y"])) for p in rel.get("via", [])]
+        via = [(float(p["x"]), float(p["y"])) for p in rel.get("via", [])] or bends.get(rel["id"],[])
         if rel["source"] == rel["target"] and not via:
             x, y, w, h = source_box
-            start, end = (x+w*.72, y), (x+w*.28, y)
+            dy=h/2*(1-math.sqrt(1-.44**2)) if source_shape=="ellipse" else 0
+            start, end = (x+w*.72, y+dy), (x+w*.28, y+dy)
             d = f"M{start[0]:g} {start[1]:g} C{x+w+34:g} {y-55:g} {x-34:g} {y-55:g} {end[0]:g} {end[1]:g}"
-            label_x, label_y = x+w/2, y-34
+            label_x, label_y = x+w/2, y-49
         else:
             start = anchor(source_box, via[0] if via else (target_box[0]+target_box[2]/2, target_box[1]+target_box[3]/2), source_shape)
             end = anchor(target_box, via[-1] if via else (source_box[0]+source_box[2]/2, source_box[1]+source_box[3]/2), target_shape)
@@ -299,7 +310,7 @@ def render(ir, input_dir, out_dir):
         start_marker, end_marker = terminal_markers(rel["kind"], rel["direction"])
         attrs = {"id": rel["id"], "d": d, "fill": "none", "stroke": "#334155", "stroke_width": stroke_width,
                  "data_source": rel["source"], "data_target": rel["target"], "data_kind": rel["kind"],
-                 "data_direction": rel["direction"], "data_evidence_status": rel["evidence_status"],
+                 "data_condition": rel.get("condition") or "", "data_direction": rel["direction"], "data_evidence_status": rel["evidence_status"],
                  "data_evidence": ",".join(rel.get("evidence_ids", []))}
         if start_marker:
             attrs["marker_start"] = "url(#symbol-"+start_marker+")"
@@ -311,18 +322,24 @@ def render(ir, input_dir, out_dir):
         element(layers["edges"], "path", **attrs)
         edge_paths[rel["id"]] = d
         if KINDS[rel["kind"]].get("mid_glyph") == "square":
-            element(layers["edge-glyphs"], "rect", id=rel["id"]+"-modification", x=label_x-4, y=label_y-4, width=8, height=8, fill="#ffffff", stroke="#334155", stroke_width=1.4, data_for=rel["id"])
+            glyph_y=label_y if via else ((start[1]+end[1])/2 if rel["source"]!=rel["target"] else y-41.25+dy/4)
+            element(layers["edge-glyphs"], "rect", id=rel["id"]+"-modification", x=label_x-4, y=glyph_y-4, width=8, height=8, fill="#ffffff", stroke="#334155", stroke_width=1.4, data_for=rel["id"])
         qualifier_parts = [rel["qualifier"]] if rel.get("qualifier") else []
-        if rel["evidence_status"] in {"inferred", "hypothesized", "unknown"}:
-            qualifier_parts.append(rel["evidence_status"])
+        if rel.get("condition") and rel["condition"] not in qualifier_parts:
+            qualifier_parts.append(rel["condition"])
+        if via:label_y+=20 if label_y>max(start[1],end[1]) else -9
+        if statuses_visible or rel["evidence_status"] in {"inferred", "hypothesized", "unknown"}:
+            qualifier_parts.append(qualifier_label(ir,rel["evidence_status"]))
         if rel["direction"] == "unknown":
-            qualifier_parts.append("direction unresolved")
+            qualifier_parts.append("方向未明" if chinese(ir) else "direction unresolved")
         if rel["kind"] == "unknown" and not qualifier_parts:
-            qualifier_parts.append("relationship unresolved")
+            qualifier_parts.append("关系未明" if chinese(ir) else "relationship unresolved")
         if qualifier_parts:
-            text = "; ".join(qualifier_parts)
+            text = " / ".join(qualifier_parts)
             from PIL import ImageFont
             label_width = ImageFont.truetype(font_path, size=100).getlength(text)/100*10
+            label_x,label_y=position(label_x,label_y,label_width,obstacles,width,top-4,bottom,
+                    1 if label_y>max(start[1],end[1]) else -1)
             element(layers["labels"], "rect", id=rel["id"]+"-qualifier-background", x=label_x-label_width/2-4, y=label_y-11, width=label_width+8, height=15, rx=2, fill="#ffffff", stroke="none")
             element(layers["labels"], "text", id=rel["id"]+"-qualifier", x=label_x, y=label_y, text_anchor="middle", font_size=10, _text=text)
     for instance in instances:
@@ -349,7 +366,7 @@ def render(ir, input_dir, out_dir):
         text = element(labels, "text", id=instance["id"]+"-label", x=x+w/2, y=y+h/2-(len(lines)-1)*size*.6+size*.35, text_anchor="middle", font_size=size, font_style="italic" if entity.get("kind") == "gene" else "normal")
         for index, line in enumerate(lines):
             element(text, "tspan", id=instance["id"]+"-label-line-"+str(index), x=x+w/2, dy=0 if index == 0 else size*1.2, _text=line)
-    legend = make_legend(ir, layers["legends"], family, width, height, bottom)
+    legend = make_legend(ir, layers["legends"], family, width, height, bottom, font_path)
     ET.ElementTree(root).write(out/"figure.svg", encoding="utf-8", xml_declaration=True)
     write_ledgers(ir, out, entities, instances, compartment_boxes)
     dump(out/"legend.json", legend)
@@ -375,7 +392,7 @@ def write_ledgers(ir, out, entities, instances, compartment_boxes):
             writer.writerow({"entity_id": entity["id"], "instance_id": instance["id"], "display_label": instance.get("label") or entity["label"], "entity_kind": entity.get("kind", ""), "aliases": "|".join(entity.get("aliases", [])), "species": entity.get("species") or "", "compartment_id": instance.get("compartment_id") or "", "localization": instance.get("localization", "inside"), "evidence_ids": "|".join(instance.get("evidence_ids", []))})
     evidence = {e["id"]: e for e in ir.get("evidence", [])}
     with (Path(out)/"relation_evidence.csv").open("w", encoding="utf-8", newline="") as handle:
-        fields = ["relation_id", "kind", "direction", "source_instance", "target_instance", "evidence_status", "qualifier", "evidence_ids", "source_locators"]
+        fields = ["relation_id", "kind", "direction", "source_instance", "target_instance", "condition", "evidence_status", "qualifier", "evidence_ids", "source_locators"]
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         for rel in ir.get("relations", []):
@@ -383,7 +400,7 @@ def write_ledgers(ir, out, entities, instances, compartment_boxes):
             for eid in rel.get("evidence_ids", []):
                 item = evidence[eid]
                 locators.append(item["source_id"]+":"+json_compact(item["locator"]))
-            writer.writerow({"relation_id": rel["id"], "kind": rel["kind"], "direction": rel["direction"], "source_instance": rel["source"], "target_instance": rel["target"], "evidence_status": rel["evidence_status"], "qualifier": rel.get("qualifier") or "", "evidence_ids": "|".join(rel.get("evidence_ids", [])), "source_locators": "|".join(locators)})
+            writer.writerow({"relation_id": rel["id"], "kind": rel["kind"], "direction": rel["direction"], "source_instance": rel["source"], "target_instance": rel["target"], "condition": rel.get("condition") or "", "evidence_status": rel["evidence_status"], "qualifier": rel.get("qualifier") or "", "evidence_ids": "|".join(rel.get("evidence_ids", [])), "source_locators": "|".join(locators)})
 
 
 def json_compact(value):
@@ -391,10 +408,11 @@ def json_compact(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
-def make_legend(ir, layer, family, width, height, bottom):
+def make_legend(ir, layer, family, width, height, bottom, font_path):
     relation_kinds = list(dict.fromkeys(r["kind"] for r in ir.get("relations", [])))
     statuses = list(dict.fromkeys(r["evidence_status"] for r in ir.get("relations", [])))
-    element(layer, "text", id="legend-relations-title", x=24, y=bottom+18, font_family=family, font_size=11, font_weight="bold", fill="#172033", _text="Relationship symbols")
+    element(layer,"line",id="legend-separator",x1=24,x2=width-24,y1=bottom-4,y2=bottom-4,stroke="#cbd5e1",stroke_width=1)
+    element(layer, "text", id="legend-relations-title", x=24, y=bottom+18, font_family=family, font_size=11, font_weight="bold", fill="#172033", _text="关系符号" if chinese(ir) else "Relationship symbols")
     records = []
     for index, kind in enumerate(relation_kinds):
         col, row = index % 2, index//2
@@ -411,10 +429,10 @@ def make_legend(ir, layer, family, width, height, bottom):
         element(layer, "path", **attrs)
         if KINDS[kind].get("mid_glyph"):
             element(layer, "rect", id="legend-relation-"+kind+"-glyph", x=x+18, y=y-4, width=8, height=8, fill="#ffffff", stroke="#334155")
-        element(layer, "text", id="legend-relation-"+kind+"-text", x=x+52, y=y+4, font_family=family, font_size=10, fill="#172033", _text=KIND_LABELS[kind])
+        element(layer, "text", id="legend-relation-"+kind+"-text", x=x+52, y=y+4, font_family=family, font_size=10, fill="#172033", _text=kind_label(ir,kind))
         records.append({"kind": kind, "marker_start": start, "marker_end": end, "stroke_dasharray": dash, "mid_glyph": KINDS[kind].get("mid_glyph")})
     status_start = bottom+40+math.ceil(len(relation_kinds)/2)*30
-    element(layer, "text", id="legend-status-title", x=24, y=status_start, font_family=family, font_size=11, font_weight="bold", fill="#172033", _text="Evidence status")
+    element(layer, "text", id="legend-status-title", x=24, y=status_start, font_family=family, font_size=11, font_weight="bold", fill="#172033", _text="证据等级" if chinese(ir) else "Evidence status")
     status_records = []
     for index, status in enumerate(statuses):
         col, row = index % 2, index//2
@@ -423,7 +441,7 @@ def make_legend(ir, layer, family, width, height, bottom):
         if STATUS_DASH[status]:
             attrs["stroke_dasharray"] = STATUS_DASH[status]
         element(layer, "path", **attrs)
-        element(layer, "text", id="legend-status-"+status+"-text", x=x+52, y=y+4, font_family=family, font_size=10, fill="#172033", _text=STATUS_LABELS[status])
+        element(layer, "text", id="legend-status-"+status+"-text", x=x+52, y=y+4, font_family=family, font_size=10, fill="#172033", _text=status_label(ir,status))
         status_records.append({"status": status, "stroke_dasharray": STATUS_DASH[status]})
     data_start = status_start+22+math.ceil(len(statuses)/2)*30
     data_records = []
@@ -432,9 +450,10 @@ def make_legend(ir, layer, family, width, height, bottom):
         title = enc.get("legend_title", enc["id"])+(" ("+enc["unit"]+")" if enc.get("unit") else "")
         element(layer, "text", id="legend-data-"+enc["id"]+"-text", x=24, y=y+4, font_family=family, font_size=10, fill="#172033", _text=title)
         if enc["channel"] == "fill":
-            colors = enc.get("range") if enc.get("scale") != "categorical" else list(enc.get("mapping", {}).values())
-            for j, color in enumerate(colors):
-                element(layer, "rect", id=f"legend-data-{enc['id']}-swatch-{j}", x=210+j*24, y=y-9, width=24, height=12, fill=color, stroke="#64748b", stroke_width=.4, data_encoding=enc["id"])
+            from .scales import fill_key
+            fill_key(ir,enc,layer,y,title,font_path,family,width)
+            data_records.append(enc)
+            continue
         elif enc["channel"] == "edge_width":
             lo, hi = enc["range"]
             element(layer, "line", id="legend-data-"+enc["id"]+"-min", x1=210, y1=y, x2=250, y2=y, stroke="#334155", stroke_width=lo, data_encoding=enc["id"])
@@ -443,7 +462,7 @@ def make_legend(ir, layer, family, width, height, bottom):
             lo, hi = enc["range"]
             element(layer, "ellipse", id="legend-data-"+enc["id"]+"-min", cx=225, cy=y, rx=12*lo, ry=7*lo, fill="#ffffff", stroke="#1e5678", data_encoding=enc["id"])
             element(layer, "ellipse", id="legend-data-"+enc["id"]+"-max", cx=280, cy=y, rx=12*hi, ry=7*hi, fill="#ffffff", stroke="#1e5678", data_encoding=enc["id"])
-        domain_text = str(enc.get("domain", list(enc.get("mapping", {}))))+" = "+str(enc.get("range", list(enc.get("mapping", {}).values())))
+        domain_text = "   /   ".join(str(k) for k in enc.get("domain",list(enc.get("mapping", {}))))
         element(layer, "text", id="legend-data-"+enc["id"]+"-scale", x=330, y=y+4, font_family=family, font_size=9, fill="#475569", _text=domain_text)
         data_records.append(enc)
     return {"relations": records, "evidence_status": status_records, "data_encodings": data_records, "note": "Color is redundant with symbol endpoints and evidence dash patterns; no biological fact is encoded by layout alone."}
@@ -579,12 +598,20 @@ def verify_mechanism_svg(ir, svg_or_path):
                 box = node_box(node)
                 ok = abs(box[2]-bw*factor) < 1e-5 and abs(box[3]-bh*factor) < 1e-5
             checks.append(check("data encoding actual mark: "+obj["id"]+"/"+enc["id"], ok, encoded))
+        if enc['channel']=='fill':
+            from .scales import samples
+            for j,(label,color) in enumerate(samples(ir,enc)):
+                k='legend-data-'+enc['id']+'-swatch-'+str(j)
+                tile=nodes.get(k)
+                caption=nodes.get(k+'-value')
+                checks.append(check('visible value and color '+k,tile is not None and tile.get('fill')==color
+                    and caption is not None and ''.join(caption.itertext())==label))
         title = nodes.get("legend-data-"+enc["id"]+"-text")
         checks.append(check("data encoding legend present: "+enc["id"], title is not None and bool("".join(title.itertext()).strip())))
     for kind in dict.fromkeys(r["kind"] for r in ir.get("relations", [])):
         sample = nodes.get("legend-relation-"+kind)
         text = nodes.get("legend-relation-"+kind+"-text")
-        ok = sample is not None and text is not None and "".join(text.itertext()) == KIND_LABELS[kind]
+        ok = sample is not None and text is not None and "".join(text.itertext()) == kind_label(ir,kind)
         if ok:
             expected_start, expected_end = terminal_markers(kind, "source_to_target") if kind not in {"regulation", "unknown"} else (None, None)
             ok = sample.get("marker-end", "") == ("url(#symbol-"+expected_end+")" if expected_end else "") and sample.get("stroke-dasharray") == KINDS[kind].get("dash")

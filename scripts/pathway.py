@@ -262,6 +262,8 @@ def main(args):
         result["sources"] = ir.get("sources", [])
         result["uncertainty"] = ir.get("uncertainty", [])
         result["verification"] = audit_ir(ir, root)
+        from quality import precheck
+        result['verification']+=precheck(3,ir,out)
         if any(c["result"] == "fail" for c in result["verification"]):
             result["case_status"] = "blocked"
             make_metrics(ir, result, out, work)
@@ -320,10 +322,15 @@ def main(args):
         dump(out/"artifact_manifest.json", files_manifest(out))
         result["verification"] += verification(ir, root, out)+review_checks(ir, out, args.review)
     result["verification"] += requested_checks(ir, result)
+    # The archive count belongs to the original build. Verification may run
+    # in an empty workspace and must never alter the frozen evidence.
+    if args.command == "build":
+        make_metrics(ir, result, out, work)
+    from quality import release_checks
+    result['verification']+=release_checks(3,args,ir,root,out,result)
     blocks = bool(result.get("missing_information")) or bool(result.get("errors")) or not case.get("case_id")
     blocks = blocks or any(u.get("blocking", True) for u in ir.get("uncertainty", []))
     result["case_status"] = "complete" if not blocks and all(c["result"] != "fail" for c in result["verification"]) else "incomplete"
-    make_metrics(ir, result, out, work)
     write_result(out, result, case, ir)
     return 0 if result["case_status"] == "complete" else 1
 

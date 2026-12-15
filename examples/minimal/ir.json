@@ -17,7 +17,7 @@
     {"id": "cytosol", "label": "Cytosol (invented)", "kind": "cytoplasm", "parent_id": null, "x": 24, "y": 50, "width": 432, "height": 185, "evidence_ids": ["E1"]}
   ],
   "relations": [
-    {"id": "aster-activates-beacon", "source": "aster-cytosol", "target": "beacon-cytosol", "kind": "activate", "direction": "source_to_target", "evidence_status": "observed", "qualifier": null, "condition": null, "via": [], "values": {}, "evidence_ids": ["E1"]}
+    {"id": "aster-activates-beacon", "source": "aster-cytosol", "target": "beacon-cytosol", "kind": "activate", "direction": "source_to_target", "evidence_status": "reported", "qualifier": null, "condition": null, "via": [], "values": {}, "evidence_ids": ["E1"]}
   ],
   "data_encodings": [],
   "evidence": [

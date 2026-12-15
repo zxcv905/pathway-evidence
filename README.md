@@ -1,3 +1,10 @@
+# 生物机制与通路图绘制
+
+按材料区分同名实体、图中实例、所在区室和各自证据强度。区分无向相关、激活与抑制，分开显示不同条件，检查同一条件下的符号冲突。检查 identity.json 和 context.json。源文歧义、图例、端点与线型仍需逐条判断。
+
+Use the generated /app/output/review_template.json as the complete list of fields and element IDs. Copy it to /app/work/review.json only after rendering. Preserve all four hashes including proof_sha256. Open the real PNG, thumbnail and PDF (pdf-view.png is its local raster when available). For edits open original XML, before PNG/PDF, edit audit and the delta. Compare each ID with actual evidence in trace.json and original materials.
+Record reviewer, review_method, semantic_review.status and one item per listed ID with concrete reason and source location. Only supported items can pass. Record visual_review, pdf_review and, for edits, before_review with status and specific observations arrays. Set coverage.status and coverage.detail against the requested outputs. Disclose uncertainty. A clean review uses supported for semantics and pass for checked views and coverage. Leave incomplete work unresolved. Never auto-sign. The first build deliberately awaits review. Run verify after inspection. A changed source, render, map or evidence file requires a fresh build, inspection and review. Use an empty output directory after archiving a prior build to work/revisions/.
+
 # PathwayEvidence
 
 Offline biological mechanism/pathway Skill: native Agent interpretation → evidence-linked entity/instance/relation/compartment IR → deterministic layered SVG with distinguishable relation glyphs → real PDF/PNG → independent file checks and hash-bound native scientific/visual review. It supports nested compartments, membrane-spanning instances, parallel branches, negative feedback, transport, binding/activation/modification/inhibition, linear data encodings (fill/node size/edge width), and source-preserving existing-SVG edits. It is not a biological knowledge model or a statistical-analysis tool.
