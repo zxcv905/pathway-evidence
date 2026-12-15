@@ -366,6 +366,17 @@ def render(ir, input_dir, out_dir):
         text = element(labels, "text", id=instance["id"]+"-label", x=x+w/2, y=y+h/2-(len(lines)-1)*size*.6+size*.35, text_anchor="middle", font_size=size, font_style="italic" if entity.get("kind") == "gene" else "normal")
         for index, line in enumerate(lines):
             element(text, "tspan", id=instance["id"]+"-label-line-"+str(index), x=x+w/2, dy=0 if index == 0 else size*1.2, _text=line)
+        # Add a second, non-color cue if a short category fits safely inside the node.
+        coded=[("NA" if item["status"]=="missing" else str(item.get("value",""))) for eid,item in instance_visuals[instance["id"]].items() if encoding_index(ir)[eid].get("scale")=="categorical" and encoding_index(ir)[eid]["channel"]=="fill"]
+        if len(coded)==1 and 0<len(coded[0])<=5 and len(lines)==1 and h>=size+35 and w>=95:
+            color="#19314a"
+            if isinstance(fill,str) and len(fill)==7 and fill.startswith('#'):
+                try:
+                    if sum(int(fill[j:j+2],16)*k for j,k in [(1,.21),(3,.72),(5,.07)])<128:color="#ffffff"
+                except ValueError:pass
+            text.set("y",str(y+h/2-2))
+            text.set("fill",color)
+            element(labels,"text",id=instance["id"]+"-class-label",x=x+w/2,y=y+h/2+14,text_anchor="middle",font_size=11,font_weight="bold",fill=color,_text=coded[0])
     legend = make_legend(ir, layers["legends"], family, width, height, bottom, font_path)
     ET.ElementTree(root).write(out/"figure.svg", encoding="utf-8", xml_declaration=True)
     write_ledgers(ir, out, entities, instances, compartment_boxes)

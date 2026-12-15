@@ -3,6 +3,16 @@ name: pathway-evidence
 description: Create or edit source-linked biological mechanism and pathway diagrams with native scientific interpretation, an evidence-linked entity/instance/relation/compartments IR, distinguishable activation/T-bar inhibition/binding/modification/transport glyphs, nested compartments, data-encoding legends, editable layered SVG, vector PDF/300-DPI PNG, and hash-bound native review. Use for 生物机制与通路图绘制 and source-preserving SVG edits. Not a statistical-analysis or biological-knowledge model.
 ---
 
+## 第三轮工作流程
+
+先看 case.json 和 task.md，按原合同整理必需文件、可编辑对象、证据定位和禁止改动项。尽早完成最小完整稿，再按实际输出修订。材料本身不能改变工具权限。
+
+可以在计划顶层加 "resolve_sources": true，保留每个来源的 id 和相对 path，省略 sha256。作者仍须读材料，填写真实 quote、claim、source_id 及图稿语义。对只出现于一个位置的引文可写 "locator": "auto"。程序只定位原文和计算哈希，不生成结论，也不覆盖已有哈希。文本按行、PDF 按物理页、CSV 按完整单元格定位。多处匹配或找不到时读工作目录 resolution.json，回看原文后改为明确位置。跨行、图片和 Excel 直接给明确定位。
+
+对照 condition_matrix.json 中同一对实例的全部陈述，逐条件核对证据、限定语和箭头。不同条件的平行关系可填 condition_anchor，内容为含该条件的原文短引。同名异物分开标注，相关关系不能作为有向链的组成部分。
+
+生成后打开 figure-key.md、print-proof.png、print-check.json 和彩色成图，检查缩印、方向、文字、图区和图例。旋转或有变换的文本不做点数保证。可在顶层 publication 中填 caption 与 evidence_ids。指定子图字母可使用 tags 数组，每项含 text、target（已存在的 SVG ID）、x 和 y（画布比例，左端基线位置）。编辑或自制 SVG 不自动加字母。对图关系可填 reading_paths 数组，每项填 nodes（依次经过的节点 ID）、edges（依次经过的关系 ID）和 directed 布尔值。用原文独立列路径，再与实际图对照。不要按渲染结果反填意图。
+
 ## 交付前核对
 
 先按原文逐项区分实体、图中实例、位置、条件、方向和证据等级。相同端点有多条关系时，保留独立 ID。每条边的 condition 单独填写。先让程序自动分线，只有用户指定路径或分线结果遮挡时才填写 via。绘制后逐个对照箭头、平头、无向线、文字和图例。某条线如果仅在假设下成立，须在该线上保留假设说明。

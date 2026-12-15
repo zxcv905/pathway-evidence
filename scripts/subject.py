@@ -41,6 +41,20 @@ def inspect_plan(ir,out):
         if r['kind'] in ('activate','inhibit'):
             pairs.setdefault(key,[]).append(r)
         records.append(dict(id=r['id'],from_instance=a,to_instance=b,kind=r['kind'],condition=context,support=declared,status=r['evidence_status'],source_refs=r['evidence_ids'],note=r.get('conflict_note')))
+    matrix={}
+    for row in records:
+        key=(row['from_instance'],row['to_instance'])
+        bucket=matrix.setdefault(key,[])
+        bucket.append(row)
+    save(out/'condition_matrix.json',[dict(source=a,target=b,contexts=rows) for (a,b),rows in matrix.items()])
+    for rows in matrix.values():
+        if len({norm(r['condition']) for r in rows})<2:continue
+        for row in rows:
+            # Exact duplicate citations can be deliberate. Check a narrower anchor only when supplied.
+            rel=next(e for e in ir['relations'] if e['id']==row['id'])
+            anchor=rel.get('condition_anchor')
+            if anchor:
+                need(any(norm(anchor) in norm(ev[k]['quote']) for k in row['source_refs']) and norm(row['condition']) in norm(anchor),'condition is assigned to a different statement '+row['id'])
     save(out/'context.json',records)
     for group in pairs.values():
         if len({r['kind'] for r in group})>1:

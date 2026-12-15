@@ -13,6 +13,9 @@ from pathwaylib.core import (dump, read, sha, check, probe, load_case, contract_
                              contract_errors, index_inputs, audit_ir, edit_svg, safe_svg, inside, canonical)
 
 
+from grounding import resolve
+import publication_extra as publication
+
 def skeleton(case):
     return {"case_id": case.get("case_id"), "parse": {"status": "ok", "notes": []},
             "case_status": "incomplete", "artifact": {}, "evidence": [], "verification": [],
@@ -246,7 +249,8 @@ def main(args):
     else:
         if not args.ir:
             raise ValueError("build requires --ir written from native Agent source interpretation")
-        ir = normalize_ir(read(args.ir))
+        ir = normalize_ir(resolve(read(args.ir),root,work))
+        settings=ir.pop('publication',{})
         if ir.get("case_id") is not None and ir["case_id"] != case.get("case_id"):
             raise ValueError("IR belongs to a different input case")
         previous = [p for p in out.rglob("*") if p.is_file() and p.name not in {"run_history.json", "probe.json"}]
@@ -292,6 +296,7 @@ def main(args):
             generated = render(ir, root, out)
         result["verification"] += generated.get("checks", [])
         result["change_log"] = generated.get("changes", [])
+        publication.decorate(ir,settings,out)
         exports = export_svg(out/"figure.svg", out, dpi=ir["canvas"]["dpi"])
         result["verification"] += exports.get("checks", [])
         result["errors"] += exports.get("errors", [])
