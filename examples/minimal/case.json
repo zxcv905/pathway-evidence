@@ -1,0 +1,18 @@
+{
+  "case_id": "synthetic-pathway-minimal",
+  "synthetic": true,
+  "task_file": "task.md",
+  "materials": [{"path": "source.txt"}],
+  "output_contract": {
+    "case_id": "string",
+    "artifact": "object",
+    "sources": "array",
+    "evidence": "array",
+    "case_status": "string",
+    "verification": "array",
+    "change_log": "array",
+    "missing_information": "array",
+    "uncertainty": "array",
+    "errors": "array"
+  }
+}

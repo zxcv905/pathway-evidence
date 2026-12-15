@@ -1,0 +1,28 @@
+{
+  "schema_version": "2.0",
+  "case_id": "synthetic-pathway-minimal",
+  "mode": "mechanism",
+  "title": "Synthetic minimal activation example",
+  "sources": [{"id": "S1", "path": "source.txt", "sha256": "77ad2f23858208fbf781e28edb367a1380ed1896f4b5fd107ac081525c99b938", "version": "synthetic-v1", "role": "invented mechanism statement"}],
+  "canvas": {"width_mm": 120, "height_mm": 90, "dpi": 300, "language": "en", "font_family": "DejaVu Sans", "allow_font_fallback": true, "color_space": "RGB"},
+  "entities": [
+    {"id": "entity-aster", "label": "Aster-3", "kind": "protein", "aliases": [], "species": null, "authority_id": null, "evidence_ids": ["E1"]},
+    {"id": "entity-beacon", "label": "Beacon-4", "kind": "protein", "aliases": [], "species": null, "authority_id": null, "evidence_ids": ["E1"]}
+  ],
+  "instances": [
+    {"id": "aster-cytosol", "entity_id": "entity-aster", "compartment_id": "cytosol", "localization": "inside", "x": 75, "y": 120, "width": 100, "height": 50, "values": {}, "evidence_ids": ["E1"]},
+    {"id": "beacon-cytosol", "entity_id": "entity-beacon", "compartment_id": "cytosol", "localization": "inside", "x": 305, "y": 120, "width": 100, "height": 50, "values": {}, "evidence_ids": ["E1"]}
+  ],
+  "compartments": [
+    {"id": "cytosol", "label": "Cytosol (invented)", "kind": "cytoplasm", "parent_id": null, "x": 24, "y": 50, "width": 432, "height": 185, "evidence_ids": ["E1"]}
+  ],
+  "relations": [
+    {"id": "aster-activates-beacon", "source": "aster-cytosol", "target": "beacon-cytosol", "kind": "activate", "direction": "source_to_target", "evidence_status": "observed", "qualifier": null, "condition": null, "via": [], "values": {}, "evidence_ids": ["E1"]}
+  ],
+  "data_encodings": [],
+  "evidence": [
+    {"id": "E1", "source_id": "S1", "locator": {"line_start": 2, "line_end": 2}, "quote": "In the invented cytosol, protein Aster-3 activates protein Beacon-4.", "basis": "explicit", "claim": "The invented statement explicitly identifies both proteins, their cytosolic location and the activation direction."}
+  ],
+  "uncertainty": [],
+  "export_formats": ["svg", "pdf", "png"]
+}

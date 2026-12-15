@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pathway-Evidence native-Agent handoff IR (not an official case schema)",
+  "type": "object",
+  "required": ["schema_version", "mode", "sources", "canvas", "evidence"],
+  "properties": {
+    "schema_version": {"const": "2.0"},
+    "case_id": {"type": ["string", "null"]},
+    "mode": {"enum": ["mechanism", "chart", "edit", "custom_svg"]},
+    "title": {"type": "string"},
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "path", "sha256"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "version": {"type": ["string", "null"]},
+          "role": {"type": "string"}
+        }
+      }
+    },
+    "canvas": {
+      "type": "object", "required": ["width_mm", "height_mm", "dpi"],
+      "properties": {
+        "width_mm": {"type": "number", "exclusiveMinimum": 0},
+        "height_mm": {"type": "number", "exclusiveMinimum": 0},
+        "dpi": {"type": "number", "exclusiveMinimum": 0},
+        "language": {"type": "string"},
+        "font_family": {"type": "string"},
+        "allow_font_fallback": {"type": "boolean"},
+        "color_space": {"enum": ["RGB", "sRGB", "CMYK"]}
+      }
+    },
+    "evidence": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "source_id", "locator", "basis"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "source_id": {"type": "string", "minLength": 1},
+          "locator": {
+            "type": "object", "minProperties": 1,
+            "properties": {
+              "line_start": {"type": "integer", "minimum": 1},
+              "line_end": {"type": "integer", "minimum": 1},
+              "page": {"type": "integer", "minimum": 1},
+              "figure": {"type": "string"},
+              "panel": {"type": "string"},
+              "region": {"type": "string"},
+              "element_id": {"type": "string"},
+              "row": {"type": "integer", "minimum": 2},
+              "column": {"type": "string"},
+              "row_key_column": {"type": "string"},
+              "row_key": {"type": "string"}
+            }
+          },
+          "quote": {"type": "string"},
+          "raw_value": {"type": ["string", "number", "null"]},
+          "basis": {"enum": ["explicit", "author_model", "cited", "hypothesis", "native_visual_transcription"]},
+          "claim": {"type": "string"}
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "label", "kind", "evidence_ids"],
+        "properties": {
+          "id": {"$ref": "#/$defs/semanticId"},
+          "label": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["gene", "transcript", "protein", "receptor", "complex", "family", "small_molecule", "cell_type", "state", "process", "other"]},
+          "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "species": {"type": ["string", "null"]},
+          "authority_id": {"type": ["string", "null"]},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "entity_id", "compartment_id", "localization", "evidence_ids"],
+        "properties": {
+          "id": {"$ref": "#/$defs/semanticId"},
+          "entity_id": {"type": "string"},
+          "label": {"type": "string", "minLength": 1},
+          "compartment_id": {"type": ["string", "null"]},
+          "localization": {"enum": ["inside", "membrane_spanning", "surface", "unknown"]},
+          "condition": {"type": ["string", "null"]},
+          "state": {"type": ["string", "null"]},
+          "x": {"type": "number"}, "y": {"type": "number"},
+          "width": {"type": "number", "exclusiveMinimum": 0},
+          "height": {"type": "number", "exclusiveMinimum": 0},
+          "font_size": {"type": "number", "exclusiveMinimum": 0},
+          "fill": {"type": "string"},
+          "values": {"$ref": "#/$defs/valueMap"},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "compartments": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "label", "kind", "parent_id", "evidence_ids"],
+        "properties": {
+          "id": {"$ref": "#/$defs/semanticId"},
+          "label": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["extracellular", "cell", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other"]},
+          "parent_id": {"type": ["string", "null"]},
+          "x": {"type": "number"}, "y": {"type": "number"},
+          "width": {"type": "number", "exclusiveMinimum": 0},
+          "height": {"type": "number", "exclusiveMinimum": 0},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "source", "target", "kind", "direction", "evidence_status", "evidence_ids"],
+        "properties": {
+          "id": {"$ref": "#/$defs/semanticId"},
+          "source": {"type": "string"},
+          "target": {"type": "string"},
+          "kind": {"enum": ["activate", "inhibit", "bind", "association", "correlation", "modification", "transport", "regulation", "unknown"]},
+          "direction": {"enum": ["source_to_target", "target_to_source", "undirected", "unknown"]},
+          "evidence_status": {"enum": ["observed", "reported", "inferred", "hypothesized", "unknown"]},
+          "qualifier": {"type": ["string", "null"]},
+          "condition": {"type": ["string", "null"]},
+          "label_at": {"type": "object", "required": ["x", "y"], "properties": {"x": {"type": "number"}, "y": {"type": "number"}}},
+          "via": {"type": "array", "maxItems": 12, "items": {"type": "object", "required": ["x", "y"], "properties": {"x": {"type": "number"}, "y": {"type": "number"}}}},
+          "values": {"$ref": "#/$defs/valueMap"},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "data_encodings": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "channel", "applies_to", "scale", "evidence_ids"],
+        "properties": {
+          "id": {"$ref": "#/$defs/semanticId"},
+          "channel": {"enum": ["fill", "node_size", "edge_width"]},
+          "applies_to": {"enum": ["instances", "relations"]},
+          "scale": {"enum": ["linear", "categorical"]},
+          "domain": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2},
+          "range": {"type": "array", "minItems": 2, "maxItems": 3},
+          "mapping": {"type": "object"},
+          "missing_style": {},
+          "unit": {"type": "string"},
+          "legend_title": {"type": "string"},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "unassigned_display": {"type": "object"},
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["target_id", "operation", "old_value", "new_value", "evidence_ids"],
+        "properties": {
+          "target_id": {"type": "string"},
+          "expected_ancestors": {"type": "array", "items": {"type": "string"}},
+          "operation": {"enum": ["set_text", "replace_text", "set_attribute"]},
+          "attribute": {"type": "string"},
+          "old_value": {}, "new_value": {},
+          "reason": {"type": "string"},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "edit_source_id": {"type": "string"},
+    "custom_svg_path": {"type": "string"},
+    "chart": {"type": "object"},
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["element_id", "detail", "blocking", "evidence_ids"],
+        "properties": {
+          "element_id": {"type": ["string", "null"]},
+          "detail": {"type": "string"},
+          "blocking": {"type": "boolean"},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    },
+    "result_bindings": {"type": "object"},
+    "result_fields": {"type": "object"},
+    "output_names": {"type": "object"},
+    "export_formats": {"type": "array"},
+    "constraints": {"type": "object"}
+  },
+  "$defs": {
+    "semanticId": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"},
+    "evidenceIds": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "valueMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["value", "raw_value", "evidence_ids"],
+        "properties": {
+          "value": {}, "raw_value": {"type": ["string", "number", "null"]},
+          "evidence_ids": {"$ref": "#/$defs/evidenceIds"}
+        }
+      }
+    }
+  }
+}

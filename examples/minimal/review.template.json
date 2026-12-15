@@ -1,0 +1,11 @@
+{
+  "figure_sha256": "FILL_AFTER_OPENING_ACTUAL_FIGURE",
+  "ir_sha256": "FILL_AFTER_OPENING_ACTUAL_FIGURE",
+  "preview_sha256": "FILL_AFTER_OPENING_ACTUAL_PNG",
+  "reviewer": "native Agent; state whether same or independent",
+  "semantic_review": {"status": "not_reviewed", "items": []},
+  "visual_review": {"status": "not_reviewed", "observations": []},
+  "pdf_review": {"status": "not_reviewed", "observations": []},
+  "coverage": {"status": "not_reviewed", "detail": "Open actual outputs and source before changing status"},
+  "uncertainty": []
+}
